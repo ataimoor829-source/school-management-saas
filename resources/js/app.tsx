@@ -23,3 +23,8 @@ createInertiaApp({
     },
     progress: { color: '#0F766E', delay: 150 },
 });
+
+// Offline support (roll call works without signal). Skipped in dev so Vite HMR isn't cached.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined));
+}

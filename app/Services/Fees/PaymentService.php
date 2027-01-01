@@ -13,6 +13,7 @@ use App\Models\FeeChallan;
 use App\Models\FeePayment;
 use App\Models\PaymentAllocation;
 use App\Services\ActivityLogger;
+use App\Services\Cash\CashBookService;
 use App\Services\NumberSequence;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -33,6 +34,7 @@ class PaymentService
     public function __construct(
         private readonly NumberSequence $numbers,
         private readonly ActivityLogger $activity,
+        private readonly CashBookService $cashBook,
     ) {}
 
     /**
@@ -83,8 +85,9 @@ class PaymentService
             $this->allocate($payment, $challans);
 
             if ($method->affectsCashInHand()) {
+                // A receipt backdated to a day whose register is closed goes into today's cash.
                 CashEntry::create([
-                    'entry_date' => $paidOn,
+                    'entry_date' => $this->cashBook->postingDate($paidOn),
                     'direction' => CashDirection::In,
                     'cash_category_id' => CashCategory::system(CashCategory::FEE_COLLECTION)->id,
                     'amount' => $amount,
@@ -149,11 +152,7 @@ class PaymentService
                 'void_reason' => $reason,
             ])->save();
 
-            CashEntry::query()->where('fee_payment_id', $payment->id)->whereNull('voided_at')->update([
-                'voided_at' => now(),
-                'voided_by' => $userId ?? auth()->id(),
-                'void_reason' => "Receipt {$payment->receipt_no} voided: {$reason}",
-            ]);
+            $this->reverseCash($payment, $reason, $userId ?? auth()->id());
 
             $this->activity->log('payment.voided', $payment, [
                 'receipt_no' => $payment->receipt_no,
@@ -256,5 +255,38 @@ class PaymentService
         $target->arrears_amount += $amount;
         $target->total_amount += $amount;
         ChallanStatusResolver::apply($target)->save();
+    }
+
+    /**
+     * Take a voided receipt's cash out of the register. If its day is still open
+     * the entry is simply voided; if that day is closed, the closed totals stay
+     * untouched and a reversing cash-out entry is posted to today instead.
+     */
+    private function reverseCash(FeePayment $payment, string $reason, ?int $userId): void
+    {
+        $entry = CashEntry::query()->where('fee_payment_id', $payment->id)->whereNull('voided_at')->first();
+
+        if (! $entry) {
+            return;
+        }
+
+        if (! $this->cashBook->isClosed($entry->entry_date->toImmutable())) {
+            $entry->forceFill(['voided_at' => now(), 'voided_by' => $userId, 'void_reason' => "Receipt {$payment->receipt_no} voided: {$reason}"])->save();
+
+            return;
+        }
+
+        CashEntry::create([
+            'entry_date' => $this->cashBook->postingDate(CarbonImmutable::today()),
+            'direction' => CashDirection::Out,
+            'cash_category_id' => CashCategory::system(CashCategory::FEE_REVERSAL)->id,
+            'amount' => $entry->amount,
+            'description' => "Receipt {$payment->receipt_no} voided: {$reason}",
+            'party_name' => $entry->party_name,
+            'reference_no' => $payment->receipt_no,
+            'source_type' => $payment->getMorphClass(),
+            'source_id' => $payment->id,
+            'recorded_by' => $userId,
+        ]);
     }
 }

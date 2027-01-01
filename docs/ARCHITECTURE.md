@@ -1,4 +1,4 @@
-# School Ops — Architecture (Phases 1–3)
+# School Ops — Architecture (Phases 1–4)
 
 Multi-tenant school operations & fee management for budget private schools in Lahore.
 Laravel 13 · PHP 8.3 · MySQL 8 (utf8mb4) · Sanctum · Inertia + React + Tailwind (Phase 3) · Dexie.js offline (Phase 4).
@@ -204,7 +204,74 @@ Notes:
   challan is paid, carried forward or cancelled, so an old amount is never sent.
 - **Tenancy**: `ResolveTenant` runs before authentication and route-model binding (middleware priority).
   A user of another school gets 403. Another school's record IDs give 404.
-- **PWA**: `public/manifest.webmanifest` + icons. The service worker and offline storage come in Phase 4.
+- **PWA**: `public/manifest.webmanifest` + icons, and `public/sw.js` (registered in production builds only).
+
+## Operations modules (Phase 4)
+
+More gates: `take-attendance` (owner, clerk, teacher), `enter-marks` (owner, clerk, teacher),
+`manage-staff`, `manage-exams`, `manage-cash` (owner, clerk), `manage-payroll`, `manage-data` (owner).
+Teachers only see the sections they are class teacher of or teach on the timetable (`AttendanceService::sectionsFor`).
+
+| Screen | Route | Who |
+|---|---|---|
+| Roll call (works offline) | `/attendance`, `POST /attendance/sync` (JSON) | owner, clerk, teacher |
+| Attendance report + absence alerts | `/attendance/report?date=` | owner, clerk |
+| Staff directory | `/staff…` | owner, clerk (salary fields: owner) |
+| Staff register | `/staff-attendance?date=` | owner, clerk |
+| Proxy board | `/proxy?date=` | owner, clerk |
+| Exams, papers, marks grid, results, report cards | `/exams…` | marks/results: owner, clerk, teacher; create/calculate/publish: owner, clerk |
+| Daily cash book, close/reopen day | `/cash?date=` | owner, clerk; reopen = owner |
+| Payroll, advances, salary slips | `/payroll?month=` | owner |
+| CSV import, full backup | `/data` | owner |
+
+**Offline roll call.** Rosters are mirrored to IndexedDB (Dexie, `resources/js/lib/offline.ts`). Saving
+writes to an outbox first, then syncs. The outbox is retried when the browser comes back online and every
+30 s. Each roll call carries a `client_uuid`, so a retried sync is saved once. The service worker caches
+the app's files and the last-loaded attendance page, so the screen opens with no signal. Students not
+marked are Present.
+
+**Proxy board.** A teacher marked Absent or on Leave in the staff register has their timetable periods for
+that weekday listed. Only teachers who are present and have no class or other cover in that period are
+offered, fewest proxies first. Marking the teacher present again removes their cover.
+
+**Results** (`ResultService`):
+- A student passes only if every paper is at or above its pass marks (absent = fail) and the overall
+  percentage meets the grading scale's pass percentage.
+- Grades and default principal remarks (EN/UR) come from the grade bands.
+- Positions use competition ranking (1, 1, 3) among students who passed, per class and per section.
+- Attendance on the card runs from the start of the session to the last exam day.
+- Publishing locks marks; the owner or clerk can unlock for corrections.
+- Marks accept halves and `A` for absent.
+
+**Cash book** (`CashBookService`):
+- Opening balance = the last closed day's closing balance plus the net of any unclosed days since.
+- Closing records the counted cash, the variance and the amount handed to the owner; the rest is
+  carried forward.
+- A closed day never changes. A receipt backdated to a closed day, or a voided receipt from a closed
+  day, is posted to today instead (the void as a "Voided Fee Receipt" cash-out).
+- Days close in order. Only the owner can reopen, newest day first.
+- Cash fee receipts, cash salaries and cash advances post automatically and can't be voided by hand.
+
+**Payroll** (`PayrollService`):
+- `net = basic − basic ÷ working days × unpaid days − advance instalment + allowances − other deductions`.
+- Working days are the school's working weekdays minus holidays.
+- Unpaid days count: absent days, unpaid leave, ½ for each half day, and working days before the
+  joining date or after the leaving date. Casual, sick and paid leave are not deducted.
+- Rebuilding a draft keeps manual allowances, deductions and notes.
+- Finalizing records the advance recoveries (reopening undoes them while nothing is paid).
+- Paying in cash posts each salary to the cash book.
+
+**Import** (`ImportService`):
+- CSV only. Excel's "CSV UTF-8" is accepted, as are `;`-separated files and Windows-1252.
+- Headings are matched loosely (e.g. "Father Name", "WhatsApp", "DOB").
+- The file is checked first and errors are listed by row. Nothing is written until a clean file is
+  imported, and the import runs in one transaction.
+- Siblings are grouped by family code, then father CNIC, then WhatsApp number. An existing family with
+  the same CNIC or number is reused.
+- `opening_balance` becomes an opening-balance challan (never charged a late fee).
+
+**Export** (`ExportService`): a ZIP of UTF-8 CSVs (with BOM, so Excel shows Urdu), built in a temp
+file and streamed; nothing is stored. Cells starting with `= + - @` are prefixed with `'`.
 
 Frontend commands: `npm run dev`, `npm run build`, `npm run types` (TypeScript check).
 A queue worker must run for challan generation: `php artisan queue:work`.

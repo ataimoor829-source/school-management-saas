@@ -79,6 +79,13 @@ class HandleInertiaRequests extends Middleware
                 'manage_students' => Gate::allows('manage-students'),
                 'cancel_challans' => Gate::allows('cancel-challans'),
                 'void_payments' => Gate::allows('void-payments'),
+                'take_attendance' => Gate::allows('take-attendance'),
+                'manage_staff' => Gate::allows('manage-staff'),
+                'manage_exams' => Gate::allows('manage-exams'),
+                'enter_marks' => Gate::allows('enter-marks'),
+                'manage_cash' => Gate::allows('manage-cash'),
+                'manage_payroll' => Gate::allows('manage-payroll'),
+                'manage_data' => Gate::allows('manage-data'),
             ] : [],
         ];
     }

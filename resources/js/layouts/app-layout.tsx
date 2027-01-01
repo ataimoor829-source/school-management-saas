@@ -1,6 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Banknote,
+    BookOpenCheck,
+    CalendarCheck,
+    DatabaseBackup,
+    UserCheck,
+    Repeat,
+    Wallet,
+    IdCard,
+    HandCoins,
+    ListChecks,
     FileStack,
     FileText,
     LayoutDashboard,
@@ -89,6 +98,35 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 { label: 'WhatsApp queue', href: u('fees/whatsapp'), icon: MessageCircle, match: u('fees/whatsapp') },
             ],
         });
+    }
+
+    const end = '(\\?|/|$)';
+
+    if (auth.can.take_attendance || auth.can.enter_marks) {
+        const items: NavItem[] = [];
+        if (auth.can.take_attendance) items.push({ label: 'Roll call', href: u('attendance'), icon: CalendarCheck, match: `${u('attendance')}(\\?|$)` });
+        if (auth.can.manage_students) items.push({ label: 'Attendance report', href: u('attendance/report'), icon: ListChecks, match: u('attendance/report') });
+        if (auth.can.enter_marks) items.push({ label: 'Exams & results', href: u('exams'), icon: BookOpenCheck, match: u('exams') });
+        sections.push({ title: 'Classroom', items });
+    }
+
+    if (auth.can.manage_staff) {
+        sections.push({
+            title: 'Staff',
+            items: [
+                { label: 'Staff register', href: u('staff-attendance'), icon: UserCheck, match: u('staff-attendance') },
+                { label: 'Proxy board', href: u('proxy'), icon: Repeat, match: u('proxy') },
+                { label: 'Staff directory', href: u('staff'), icon: IdCard, match: `${u('staff')}${end}` },
+            ],
+        });
+    }
+
+    if (auth.can.manage_cash || auth.can.manage_payroll || auth.can.manage_data) {
+        const items: NavItem[] = [];
+        if (auth.can.manage_cash) items.push({ label: 'Cash book', href: u('cash'), icon: Wallet, match: u('cash') });
+        if (auth.can.manage_payroll) items.push({ label: 'Payroll', href: u('payroll'), icon: HandCoins, match: u('payroll') });
+        if (auth.can.manage_data) items.push({ label: 'Import & export', href: u('data'), icon: DatabaseBackup, match: u('data') });
+        sections.push({ title: 'Office', items });
     }
 
     const isActive = (item: NavItem) => !!item.match && new RegExp(`^${item.match}`).test(path);

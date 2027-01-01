@@ -13,7 +13,7 @@ export interface SharedProps {
     } | null;
     auth: {
         user: { id: number; name: string; email: string | null; role: Role; role_label: string } | null;
-        can: Partial<Record<'manage_fees' | 'manage_students' | 'cancel_challans' | 'void_payments', boolean>>;
+        can: Partial<Record<'manage_fees' | 'manage_students' | 'cancel_challans' | 'void_payments' | 'take_attendance' | 'manage_staff' | 'manage_exams' | 'enter_marks' | 'manage_cash' | 'manage_payroll' | 'manage_data', boolean>>;
     };
     flash: { success: string | null; error: string | null };
     errors: Record<string, string>;

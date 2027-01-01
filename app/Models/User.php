@@ -41,6 +41,11 @@ class User extends Authenticatable
         return $this->belongsTo(School::class);
     }
 
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === UserRole::SuperAdmin;

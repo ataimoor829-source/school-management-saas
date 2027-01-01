@@ -4,13 +4,21 @@ namespace App\Providers;
 
 use App\Enums\UserRole;
 use App\Models\CashEntry;
+use App\Models\CashRegisterDay;
 use App\Models\ChallanBatch;
+use App\Models\DataImport;
+use App\Models\Exam;
+use App\Models\ExamResult;
+use App\Models\ExamSubject;
 use App\Models\Family;
 use App\Models\FeeChallan;
 use App\Models\FeeConcession;
 use App\Models\FeePayment;
 use App\Models\PayrollItem;
+use App\Models\PayrollRun;
+use App\Models\ProxyAssignment;
 use App\Models\SalaryAdvance;
+use App\Models\Staff;
 use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\User;
@@ -56,6 +64,11 @@ class AppServiceProvider extends ServiceProvider
             'student_attendance' => StudentAttendance::class,
             'payroll_item' => PayrollItem::class,
             'salary_advance' => SalaryAdvance::class,
+            'cash_register_day' => CashRegisterDay::class,
+            'exam' => Exam::class,
+            'payroll_run' => PayrollRun::class,
+            'staff' => Staff::class,
+            'data_import' => DataImport::class,
         ]);
 
         $this->defineGates();
@@ -70,6 +83,13 @@ class AppServiceProvider extends ServiceProvider
         Route::model('batch', ChallanBatch::class);
         Route::model('payment', FeePayment::class);
         Route::model('message', WhatsappMessage::class);
+        Route::model('proxy', ProxyAssignment::class);
+        Route::model('paper', ExamSubject::class);
+        Route::model('result', ExamResult::class);
+        Route::model('entry', CashEntry::class);
+        Route::model('run', PayrollRun::class);
+        Route::model('item', PayrollItem::class);
+        Route::model('import', DataImport::class);
 
         Model::preventLazyLoading(! $this->app->isProduction());
     }
@@ -86,5 +106,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-students', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk));
         Gate::define('cancel-challans', fn (User $user) => $user->hasRole(UserRole::Owner));
         Gate::define('void-payments', fn (User $user) => $user->hasRole(UserRole::Owner));
+        Gate::define('take-attendance', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk, UserRole::Teacher));
+        Gate::define('manage-staff', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk));
+        Gate::define('manage-exams', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk));
+        Gate::define('enter-marks', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk, UserRole::Teacher));
+        Gate::define('manage-cash', fn (User $user) => $user->hasRole(UserRole::Owner, UserRole::Clerk));
+        Gate::define('manage-payroll', fn (User $user) => $user->hasRole(UserRole::Owner));
+        Gate::define('manage-data', fn (User $user) => $user->hasRole(UserRole::Owner));
     }
 }
