@@ -24,6 +24,8 @@ class School extends Model
         return [
             'status' => SchoolStatus::class,
             'settings' => 'array',
+            'working_days' => 'array',
+            'late_fee_fixed' => 'integer',
             'trial_ends_at' => 'datetime',
             'fee_due_day' => 'integer',
             'late_fee_per_day' => 'integer',

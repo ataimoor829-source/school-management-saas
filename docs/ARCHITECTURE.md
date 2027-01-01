@@ -1,11 +1,11 @@
-# School Ops — Architecture (Phase 1)
+# School Ops — Architecture (Phases 1–2)
 
 Multi-tenant school operations & fee management for budget private schools in Lahore.
 Laravel 13 · PHP 8.3 · MySQL 8 (utf8mb4) · Sanctum · Inertia + React + Tailwind (Phase 3) · Dexie.js offline (Phase 4).
 
 ## Directory structure
 
-`✅` = exists after Phase 1 · `P2/P3/P4` = phase that adds it.
+`✅` = built (Phase 1–2) · `P3/P4` = phase that adds it.
 
 ```
 school-saas/
@@ -26,38 +26,42 @@ school-saas/
 │   │   │   └── HandleInertiaRequests  P3
 │   │   ├── Requests/                  P3  FormRequests (tenant-scoped exists rules)
 │   │   └── Resources/                 P3  API resources for the offline sync endpoints
+│   ├── Console/Commands/MarkOverdueChallans.php  ✅ fees:mark-overdue (scheduled 00:15 PKT)
 │   ├── Jobs/
 │   │   ├── Middleware/SetTenant.php   ✅ explicit tenant for platform-dispatched jobs
-│   │   ├── GenerateFamilyChallan.php  P2  one job per family inside a Bus::batch
+│   │   ├── GenerateChallansForFamilies.php ✅ 25 families per job inside a Bus::batch
 │   │   ├── RenderChallanBatchPdf.php  P3
 │   │   └── ImportSpreadsheet.php / ExportSchoolData.php   P3
 │   ├── Models/
 │   │   ├── Concerns/BelongsToSchool.php   ✅ global scope + create/update/delete guards
 │   │   ├── Scopes/SchoolScope.php         ✅ fail-closed tenant filter
-│   │   ├── School.php  User.php           ✅
-│   │   └── Family, Student, FeeChallan, FeePayment, … (one per table)   P2
+│   │   ├── TenantModel.php                ✅ base class (BelongsToSchool + HasFactory)
+│   │   ├── School.php  User.php  MessageTemplate.php   ✅ not tenant-scoped
+│   │   └── Family, Student, FeeChallan, FeePayment, … ✅ one model per table (51 total)
 │   ├── Policies/                      P3
 │   ├── Providers/
 │   │   ├── AppServiceProvider.php
 │   │   └── TenancyServiceProvider.php ✅ scoped TenantContext + queue Context hydration
-│   ├── Services/                      P2+
-│   │   ├── Fees/FeeChallanService.php       batch generation, arrears carry-forward
-│   │   ├── Fees/PaymentService.php          partial payments, allocation, voids
-│   │   ├── Fees/FeeCalculator.php           structure + overrides + sibling/concession discounts
-│   │   ├── NumberSequence.php               gap-free challan/receipt numbers (row lock)
+│   ├── Services/
+│   │   ├── Fees/FeeChallanService.php       ✅ batch generation, arrears carry-forward, cancel, overdue
+│   │   ├── Fees/PaymentService.php          ✅ partial payments, allocation, advances, voids
+│   │   ├── Fees/FeeCalculator.php           ✅ structure + overrides + sibling/concession discounts
+│   │   ├── Fees/ChallanStatusResolver.php   ✅ status from amounts + due date
+│   │   ├── NumberSequence.php               ✅ gap-free challan/receipt numbers (row lock)
+│   │   ├── ActivityLogger.php               ✅ audit trail
 │   │   ├── WhatsApp/DeepLinkBuilder.php     wa.me/92… links, EN/UR templates   P3
 │   │   ├── Attendance/RollCallService.php   offline sync upsert (client_uuid)  P4
 │   │   ├── Exams/ResultCalculator.php       totals, grades, positions          P4
 │   │   └── Cash/CashRegisterService.php     daily closing                      P4
 │   └── Support/
-│       ├── Money.php                  P2  PKR formatting ("PKR 3,500")
+│       ├── Money.php                  ✅ PKR formatting ("PKR 3,500")
 │       └── Tenancy/                   ✅ TenantContext, exceptions, tenant() helper
 ├── bootstrap/app.php                  ✅ middleware aliases; ResolveTenant runs before SubstituteBindings
 ├── config/filesystems.php             ✅ `r2` disk (Cloudflare R2, S3 driver)
 ├── database/
-│   ├── factories/                     ✅ SchoolFactory, UserFactory (P2: all models)
+│   ├── factories/                     ✅ School, User, Family, Student, SchoolClass, Section, FeeHead, …
 │   ├── migrations/                    ✅ 17 files, 57 tables (below)
-│   └── seeders/                       P2  Lahore demo school: Playgroup–Matric, sibling families, arrears
+│   └── seeders/                       ✅ PlatformSeeder + Demo/ (Lahore school, Oct–Dec 2026 fee history)
 ├── docs/ARCHITECTURE.md               ✅ this file
 ├── resources/
 │   ├── js/                            P3  Inertia React pages, layouts, components
@@ -74,7 +78,8 @@ school-saas/
 │   └── tenant/*.php                   P3+ per-module route files
 └── tests/
     ├── Fixtures/                      ✅
-    └── Feature/Tenancy/               ✅ isolation + routing + queue tests (15 tests)
+    ├── Concerns/BuildsFeeSetup.php    ✅
+    └── Feature/{Tenancy,Fees}/, DemoSeederTest ✅ 39 tests (SQLite + MySQL)
 ```
 
 ## Multi-tenancy
@@ -152,11 +157,43 @@ and is applied to the next challan.
 **Billing granularity.** `schools.challan_grouping = family` (default: one combined challan, a line per child)
 or `student` (`fee_challans.student_id` set). Same tables either way.
 
+### Fee calculation rules (FeeCalculator)
+
+Per student, for a billing month:
+1. Class fee structure for the session. Tuition uses `students.tuition_fee_override` when set.
+   Monthly heads bill every month, annual heads only in `billing_months`, one-time heads (admission)
+   only for a student admitted this month or last month who was never billed that head.
+2. Transport from the student's route; `student_fee_items` add heads or override amounts.
+3. Discounts on discountable heads only: manual concessions (student or family, % or fixed), then the automatic
+   sibling discount. Siblings are ranked eldest-first by class level; rank 1 pays full. A concession with
+   `replaces_sibling_discount` stops the sibling discount on that head. A line's discount never exceeds its charge.
+4. Late fee when an overdue challan is carried forward: `late_fee_fixed + late_fee_per_day × days late`,
+   capped at `late_fee_cap`. Never charged on imported opening balances.
+
+Voiding a receipt whose challan was already carried forward adds an `adjustment` line (counted in
+`arrears_amount`) to the family's current challan, so balances stay correct without rewriting history.
+
+## Demo data
+
+`php artisan db:seed` creates a fictional school at `/s/al-noor` (Johar Town, Lahore): 13 classes
+(Playgroup to Class 10), 19 staff, 110 families / ~200 students, transport routes, concessions, and a replay of
+Oct–Dec 2026 through the real services (opening arrears, monthly challans, full/partial/late payments,
+defaulters, an advance, a voided duplicate receipt), plus December attendance, a timetable, mid-term marks,
+petty cash with daily closings and salary advances. Password for every account is `password`:
+
+| Role | Login |
+|---|---|
+| Super admin | admin@schoolops.test |
+| Owner | owner@alnoor.test |
+| Principal (owner role) | principal@alnoor.test |
+| Clerk | clerk@alnoor.test |
+| Teacher | saima@alnoor.test |
+
 ## Local setup
 
 ```bash
 cp .env.example .env && php artisan key:generate
 # MySQL 8: CREATE DATABASE school_saas CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-php artisan migrate
+php artisan migrate --seed
 php artisan test   # SQLite in-memory by default; set DB_* env vars to run against MySQL
 ```

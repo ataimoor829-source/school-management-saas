@@ -7,6 +7,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the directory layout, multi
 ```bash
 composer install
 cp .env.example .env && php artisan key:generate
-php artisan migrate
+php artisan migrate --seed   # demo school at /s/al-noor, logins in docs/ARCHITECTURE.md
 php artisan test
 ```

@@ -2,24 +2,25 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Database\Seeders\Demo\DemoFeeHistorySeeder;
+use Database\Seeders\Demo\DemoOperationsSeeder;
+use Database\Seeders\Demo\DemoSchoolSeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Platform defaults + one fully populated demo school (/s/al-noor).
+     * Logins (password "password"): admin@schoolops.test, owner@alnoor.test,
+     * principal@alnoor.test, clerk@alnoor.test, saima@alnoor.test (teacher).
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            PlatformSeeder::class,
+            DemoSchoolSeeder::class,
+            DemoFeeHistorySeeder::class,
+            DemoOperationsSeeder::class,
         ]);
     }
 }
