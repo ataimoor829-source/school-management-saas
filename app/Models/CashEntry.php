@@ -12,7 +12,7 @@ class CashEntry extends TenantModel
     protected function casts(): array
     {
         return [
-            'entry_date' => 'date',
+            'entry_date' => 'date:Y-m-d',
             'direction' => CashDirection::class,
             'amount' => 'integer',
             'voided_at' => 'datetime',

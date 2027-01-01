@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fixtures\CountFamiliesJob;
 use Tests\Fixtures\TenantFamily;
 use Tests\TestCase;
@@ -25,6 +26,7 @@ class TenantRoutingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
 
         $this->gulberg = School::factory()->create(['slug' => 'gulberg']);
         $this->township = School::factory()->create(['slug' => 'township']);
@@ -39,9 +41,9 @@ class TenantRoutingTest extends TestCase
     {
         $user = User::factory()->for($this->gulberg)->create();
 
-        $this->actingAs($user)->get('/s/gulberg')
+        $this->withoutVite()->actingAs($user)->get('/s/gulberg')
             ->assertOk()
-            ->assertJsonPath('school.slug', 'gulberg');
+            ->assertInertia(fn (Assert $page) => $page->component('dashboard')->where('school.slug', 'gulberg'));
     }
 
     public function test_user_cannot_open_another_school(): void
@@ -85,7 +87,7 @@ class TenantRoutingTest extends TestCase
     public function test_route_helper_fills_school_slug_automatically(): void
     {
         $user = User::factory()->for($this->gulberg)->create();
-        $this->actingAs($user)->get('/s/gulberg')->assertOk();
+        $this->withoutVite()->actingAs($user)->get('/s/gulberg')->assertOk();
 
         $this->assertStringEndsWith('/s/gulberg', route('tenant.home'));
     }

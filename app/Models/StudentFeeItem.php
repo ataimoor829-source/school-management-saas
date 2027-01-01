@@ -10,7 +10,7 @@ class StudentFeeItem extends TenantModel
 {
     protected function casts(): array
     {
-        return ['amount' => 'integer', 'starts_on' => 'date', 'ends_on' => 'date'];
+        return ['amount' => 'integer', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d'];
     }
 
     /** Active for a billing month (compared at month granularity). */

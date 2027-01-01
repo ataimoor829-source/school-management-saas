@@ -16,8 +16,8 @@ class Staff extends TenantModel
     protected function casts(): array
     {
         return [
-            'joining_date' => 'date',
-            'leaving_date' => 'date',
+            'joining_date' => 'date:Y-m-d',
+            'leaving_date' => 'date:Y-m-d',
             'base_salary' => 'integer',
             'is_active' => 'boolean',
         ];

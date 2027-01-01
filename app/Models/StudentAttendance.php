@@ -9,7 +9,7 @@ class StudentAttendance extends TenantModel
 {
     protected function casts(): array
     {
-        return ['date' => 'date', 'status' => AttendanceStatus::class, 'alert_sent_at' => 'datetime'];
+        return ['date' => 'date:Y-m-d', 'status' => AttendanceStatus::class, 'alert_sent_at' => 'datetime'];
     }
 
     public function session(): BelongsTo

@@ -13,7 +13,7 @@ class SalaryAdvance extends TenantModel
             'amount' => 'integer',
             'monthly_installment' => 'integer',
             'recovered_amount' => 'integer',
-            'given_on' => 'date',
+            'given_on' => 'date:Y-m-d',
         ];
     }
 

@@ -17,7 +17,7 @@ class FeePayment extends TenantModel
             'amount' => 'integer',
             'allocated_amount' => 'integer',
             'unallocated_amount' => 'integer',
-            'paid_on' => 'date',
+            'paid_on' => 'date:Y-m-d',
             'received_at' => 'datetime',
             'receipt_sent_at' => 'datetime',
             'voided_at' => 'datetime',

@@ -9,7 +9,7 @@ class PayrollRun extends TenantModel
     protected function casts(): array
     {
         return [
-            'month' => 'date',
+            'month' => 'date:Y-m-d',
             'working_days' => 'integer',
             'total_gross' => 'integer',
             'total_deductions' => 'integer',

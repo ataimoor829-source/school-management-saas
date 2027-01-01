@@ -12,8 +12,8 @@ class FeeConcession extends TenantModel
     {
         return [
             'value' => 'integer',
-            'valid_from' => 'date',
-            'valid_until' => 'date',
+            'valid_from' => 'date:Y-m-d',
+            'valid_until' => 'date:Y-m-d',
             'replaces_sibling_discount' => 'boolean',
             'is_active' => 'boolean',
         ];

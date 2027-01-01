@@ -15,9 +15,9 @@ class Student extends TenantModel
     protected function casts(): array
     {
         return [
-            'date_of_birth' => 'date',
-            'admission_date' => 'date',
-            'left_on' => 'date',
+            'date_of_birth' => 'date:Y-m-d',
+            'admission_date' => 'date:Y-m-d',
+            'left_on' => 'date:Y-m-d',
             'status' => StudentStatus::class,
             'tuition_fee_override' => 'integer',
         ];

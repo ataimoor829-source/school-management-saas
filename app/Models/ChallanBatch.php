@@ -18,9 +18,9 @@ class ChallanBatch extends TenantModel
     protected function casts(): array
     {
         return [
-            'billing_month' => 'date',
-            'issue_date' => 'date',
-            'due_date' => 'date',
+            'billing_month' => 'date:Y-m-d',
+            'issue_date' => 'date:Y-m-d',
+            'due_date' => 'date:Y-m-d',
             'expected_count' => 'integer',
             'generated_count' => 'integer',
             'skipped_count' => 'integer',

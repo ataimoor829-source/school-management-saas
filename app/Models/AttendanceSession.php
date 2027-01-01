@@ -10,7 +10,7 @@ class AttendanceSession extends TenantModel
     protected function casts(): array
     {
         return [
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
             'present_count' => 'integer',
             'absent_count' => 'integer',
             'late_count' => 'integer',

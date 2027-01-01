@@ -1,9 +1,46 @@
 @import 'tailwindcss';
+/* Urdu (Nastaliq). unicode-range subsetting means the font only downloads when Urdu text is shown. */
+@import '@fontsource/noto-nastaliq-urdu/400.css';
+@import '@fontsource/noto-nastaliq-urdu/700.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* System fonts: fast on old office PCs, no web-font download for English. */
+    --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-urdu: 'Noto Nastaliq Urdu', serif;
+
+    /* Primary accent: muted teal-slate. Semantic status colours come from Tailwind (emerald/amber/rose). */
+    --color-brand-50: #f0fdfa;
+    --color-brand-100: #ccfbf1;
+    --color-brand-600: #0d9488;
+    --color-brand-700: #0f766e;
+    --color-brand-800: #115e59;
+    --color-brand-900: #134e4a;
+}
+
+@layer base {
+    html,
+    body,
+    #app {
+        height: 100%;
+    }
+
+    /* Urdu text: right-to-left with the taller line height Nastaliq needs. */
+    [lang='ur'],
+    .urdu {
+        font-family: var(--font-urdu);
+        direction: rtl;
+        line-height: 2;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand-700);
+        outline-offset: 2px;
+    }
+
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
 }

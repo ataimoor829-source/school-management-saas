@@ -8,7 +8,7 @@ class AcademicSession extends TenantModel
 {
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'is_current' => 'boolean'];
+        return ['starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'is_current' => 'boolean'];
     }
 
     public static function current(): ?self

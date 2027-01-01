@@ -1,0 +1,2 @@
+/* Only the Urdu font for the Blade print views; layout CSS is inline in the views. */
+@import '@fontsource/noto-nastaliq-urdu/400.css';

@@ -59,15 +59,17 @@ class Family extends TenantModel
         }
 
         $digits = preg_replace('/\D/', '', $term);
+        // Mobile numbers are stored as 923001234567; match "0300-1234567" and "+92 300..." too.
+        $phoneDigits = preg_replace('/^(92|0)/', '', $digits);
 
-        $query->where(function (Builder $q) use ($term, $digits) {
+        $query->where(function (Builder $q) use ($term, $digits, $phoneDigits) {
             $q->where('father_name', 'like', "%{$term}%")
                 ->orWhere('family_code', 'like', "%{$term}%")
                 ->orWhereHas('students', fn (Builder $s) => $s->where('name', 'like', "%{$term}%")
                     ->orWhere('admission_no', $term));
 
             if (strlen($digits) >= 4) {
-                $q->orWhere('primary_whatsapp_number', 'like', "%{$digits}%")
+                $q->orWhere('primary_whatsapp_number', 'like', "%{$phoneDigits}%")
                     ->orWhere('father_cnic', 'like', "{$digits}%");
             }
         });

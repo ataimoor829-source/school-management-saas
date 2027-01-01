@@ -8,7 +8,7 @@ class ProxyAssignment extends TenantModel
 {
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => 'date:Y-m-d'];
     }
 
     public function timetableEntry(): BelongsTo

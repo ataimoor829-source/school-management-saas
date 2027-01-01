@@ -12,9 +12,9 @@ class Exam extends TenantModel
     {
         return [
             'type' => ExamType::class,
-            'starts_on' => 'date',
-            'ends_on' => 'date',
-            'result_date' => 'date',
+            'starts_on' => 'date:Y-m-d',
+            'ends_on' => 'date:Y-m-d',
+            'result_date' => 'date:Y-m-d',
             'published_at' => 'datetime',
         ];
     }

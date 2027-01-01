@@ -18,7 +18,7 @@ class PayrollItem extends TenantModel
             'allowances' => 'integer',
             'other_deductions' => 'integer',
             'net_salary' => 'integer',
-            'paid_on' => 'date',
+            'paid_on' => 'date:Y-m-d',
         ];
     }
 

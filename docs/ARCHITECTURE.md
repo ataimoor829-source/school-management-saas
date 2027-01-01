@@ -1,4 +1,4 @@
-# School Ops — Architecture (Phases 1–2)
+# School Ops — Architecture (Phases 1–3)
 
 Multi-tenant school operations & fee management for budget private schools in Lahore.
 Laravel 13 · PHP 8.3 · MySQL 8 (utf8mb4) · Sanctum · Inertia + React + Tailwind (Phase 3) · Dexie.js offline (Phase 4).
@@ -173,6 +173,42 @@ Per student, for a billing month:
 Voiding a receipt whose challan was already carried forward adds an `adjustment` line (counted in
 `arrears_amount`) to the family's current challan, so balances stay correct without rewriting history.
 
+## Web app (Phase 3)
+
+Inertia v3 + React 19 + TypeScript + Tailwind v4, no SSR. Pages live in `resources/js/pages`
+(lowercase paths, e.g. `fees/challans/show`) and use the app shell in `layouts/app-layout.tsx`
+unless they set their own `Page.layout`. Shared props (`HandleInertiaRequests`): `school`, `auth.user`,
+`auth.can.*` (from the `manage-fees`, `manage-students`, `cancel-challans`, `void-payments` gates), `flash`.
+
+| Screen | Route | Who |
+|---|---|---|
+| Login (email or mobile) | `GET /s/{school}/login` | guests |
+| Dashboard | `/s/{school}` | all; fee figures for owner/clerk |
+| Families, family page, add/edit | `/families…` | owner, clerk |
+| Students list, admit/edit | `/students…` | owner, clerk |
+| Challans list / detail / cancel | `/fees/challans…` | owner, clerk; cancel = owner |
+| Generate challans, batch progress | `/fees/generate`, `/fees/batches/{id}` | owner, clerk |
+| Collect fee modal (F2 anywhere) | `GET /fees/lookup` (JSON), `POST /fees/payments` | owner, clerk |
+| Receipt page, void | `/fees/payments/{id}` | owner, clerk; void = owner |
+| Daily collection | `/fees/payments?date=` | owner, clerk |
+| WhatsApp queue | `/fees/whatsapp` | owner, clerk |
+| Print: A4 3-copy challan / whole batch / thermal receipt | `/fees/print/challans/{id}`, `/fees/print/batches/{id}`, `/fees/print/receipts/{id}?width=58\|80` | owner, clerk |
+
+Notes:
+- **Printing** is plain Blade + browser print (`resources/views/print`), so no PDF library or headless
+  browser is needed on the server. Add `?autoprint=1` to open the print dialog on load.
+- **Dates** are typed as DD/MM/YYYY (`DateInput`), independent of the PC's regional settings.
+  Date-only columns serialise as `Y-m-d` and the browser formats them as strings, so no timezone shift.
+- **Collect fee**: each submission carries a `client_uuid`, so a double click saves one receipt.
+- **WhatsApp**: `wa.me` deep links only. Pending fee reminders are skipped automatically once their
+  challan is paid, carried forward or cancelled, so an old amount is never sent.
+- **Tenancy**: `ResolveTenant` runs before authentication and route-model binding (middleware priority).
+  A user of another school gets 403. Another school's record IDs give 404.
+- **PWA**: `public/manifest.webmanifest` + icons. The service worker and offline storage come in Phase 4.
+
+Frontend commands: `npm run dev`, `npm run build`, `npm run types` (TypeScript check).
+A queue worker must run for challan generation: `php artisan queue:work`.
+
 ## Demo data
 
 `php artisan db:seed` creates a fictional school at `/s/al-noor` (Johar Town, Lahore): 13 classes
@@ -195,5 +231,7 @@ petty cash with daily closings and salary advances. Password for every account i
 cp .env.example .env && php artisan key:generate
 # MySQL 8: CREATE DATABASE school_saas CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 php artisan migrate --seed
+npm install && npm run build
+php artisan serve & php artisan queue:work   # open http://localhost:8000/s/al-noor
 php artisan test   # SQLite in-memory by default; set DB_* env vars to run against MySQL
 ```

@@ -9,7 +9,7 @@ class CashRegisterDay extends TenantModel
     protected function casts(): array
     {
         return [
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
             'opening_balance' => 'integer',
             'total_in' => 'integer',
             'total_out' => 'integer',

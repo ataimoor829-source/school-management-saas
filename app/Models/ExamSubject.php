@@ -12,7 +12,7 @@ class ExamSubject extends TenantModel
         return [
             'total_marks' => 'integer',
             'passing_marks' => 'integer',
-            'paper_date' => 'date',
+            'paper_date' => 'date:Y-m-d',
             'sort_order' => 'integer',
         ];
     }

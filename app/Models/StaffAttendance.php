@@ -10,7 +10,7 @@ class StaffAttendance extends TenantModel
 {
     protected function casts(): array
     {
-        return ['date' => 'date', 'status' => AttendanceStatus::class, 'leave_type' => LeaveType::class];
+        return ['date' => 'date:Y-m-d', 'status' => AttendanceStatus::class, 'leave_type' => LeaveType::class];
     }
 
     public function staff(): BelongsTo

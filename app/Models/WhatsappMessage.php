@@ -14,7 +14,7 @@ class WhatsappMessage extends TenantModel
         return [
             'type' => MessageType::class,
             'status' => MessageStatus::class,
-            'queue_date' => 'date',
+            'queue_date' => 'date:Y-m-d',
             'opened_at' => 'datetime',
             'sent_at' => 'datetime',
         ];
